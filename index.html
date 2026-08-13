@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kasper Challenge Draft Board</title>
+<style>
+:root {
+  --bg: #f0f2f5; --surface: #ffffff;
+  --border: #e2e8f0; --border-soft: #f1f5f9;
+  --text: #1a1a2e; --text-2: #4a5568; --text-3: #6b7280; --muted: #8892a4;
+  --header-bg: #1a1a2e;
+  --accent: #f97316; --accent-dark: #ea580c; --accent-bg: #fff7ed; --accent-text: #c2410c;
+  --red: #ef4444; --red-bg: #fef2f2; --red-text: #dc2626;
+  --amber: #f59e0b; --amber-bg: #fffbeb; --amber-text: #d97706;
+  --green: #10b981; --green-bg: #f0fdf4; --green-text: #16a34a;
+  --blue: #3b82f6; --blue-bg: #eff6ff; --blue-text: #2563eb;
+  --purple: #8b5cf6; --purple-bg: #f5f3ff; --purple-text: #7c3aed;
+  --shadow: 0 1px 3px rgba(0,0,0,.07);
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-pill: 999px;
+  --header-h: 58px; --sidebar-w: 320px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 16px; }
+
+header {
+  background: var(--header-bg); color: white;
+  height: var(--header-h); padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.header-left { display: flex; align-items: baseline; gap: 14px; }
+.header-left h1 { font-size: 1rem; font-weight: 600; }
+.header-sub { font-size: 0.8rem; color: var(--muted); }
+.header-right { display: flex; align-items: center; gap: 10px; }
+
+.layout { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: calc(100vh - var(--header-h)); }
+
+.sidebar {
+  background: var(--surface); border-right: 1px solid var(--border);
+  padding: 20px 16px; position: sticky; top: var(--header-h);
+  height: calc(100vh - var(--header-h)); overflow-y: auto;
+}
+
+.label {
+  font-size: 0.65rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.09em;
+  color: var(--muted); margin: 22px 0 10px;
+}
+.label:first-child { margin-top: 0; }
+
+.main { padding: 20px; }
+
+.card { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 20px; }
+.card h3 {
+  font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.07em; color: var(--muted); margin-bottom: 14px;
+}
+
+.badge {
+  display: inline-block; font-size: 0.65rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 2px 7px; border-radius: var(--r-sm);
+}
+.badge-accent { background: var(--accent-bg); color: var(--accent-text); }
+.badge-red    { background: var(--red-bg);    color: var(--red-text); }
+.badge-amber  { background: var(--amber-bg);  color: var(--amber-text); }
+.badge-green  { background: var(--green-bg);  color: var(--green-text); }
+.badge-blue   { background: var(--blue-bg);   color: var(--blue-text); }
+
+.btn {
+  padding: 7px 16px; background: var(--accent); color: white;
+  border: none; border-radius: var(--r-sm);
+  font-size: 0.82rem; font-weight: 600; font-family: var(--font);
+  cursor: pointer; transition: background 0.15s;
+}
+.btn:hover { background: var(--accent-dark); }
+.btn-ghost {
+  background: none; color: var(--accent); border: 1px solid #fed7aa;
+  border-radius: var(--r-sm); padding: 5px 12px; font-size: 0.75rem;
+  cursor: pointer; font-family: var(--font); transition: background 0.15s;
+}
+.btn-ghost:hover { background: var(--accent-bg); }
+
+/* ---------- Pick tracker ---------- */
+.picknav { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.picknav input {
+  width: 74px; padding: 6px 10px; border: 1px solid var(--border);
+  border-radius: var(--r-sm); font-size: 1.1rem; font-weight: 700;
+  font-family: var(--font); color: var(--text); text-align: center;
+}
+.picknav input:focus { outline: none; border-color: var(--accent); }
+.picknav-label { font-size: 0.72rem; color: var(--muted); line-height: 1.3; }
+
+.myturn {
+  background: var(--accent-bg); border: 1px solid #fed7aa;
+  border-radius: var(--r-md); padding: 10px 12px; margin-bottom: 14px;
+}
+.myturn .big { font-size: 1.35rem; font-weight: 700; color: var(--accent-text); line-height: 1; }
+.myturn .sub { font-size: 0.75rem; color: var(--accent-text); margin-top: 4px; }
+
+.pickrow {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 7px 8px; border-radius: var(--r-sm);
+  font-size: 0.78rem; color: var(--text-2); cursor: pointer;
+}
+.pickrow:hover { background: var(--border-soft); }
+.pickrow.done { opacity: 0.4; }
+.pickrow.next { background: var(--accent-bg); }
+.pickrow .num {
+  font-weight: 700; color: var(--text); min-width: 30px;
+  font-variant-numeric: tabular-nums; font-size: 0.82rem;
+}
+.pickrow.next .num { color: var(--accent-text); }
+.pickrow .plan { line-height: 1.35; }
+
+/* ---------- QB watch ---------- */
+.meter { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.meter .kpi { font-size: 2rem; font-weight: 700; line-height: 1; }
+.meter .of { font-size: 0.85rem; color: var(--muted); }
+.bar { height: 7px; background: var(--border-soft); border-radius: var(--r-pill); overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: var(--r-pill); transition: width .2s, background .2s; }
+.kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+
+/* ---------- Bye grid ---------- */
+.byegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.byecell {
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  padding: 5px 2px; text-align: center;
+}
+.byecell .wk { font-size: 0.6rem; color: var(--muted); font-weight: 700; letter-spacing: .04em; }
+.byecell .ct { font-size: 0.95rem; font-weight: 700; color: var(--text-3); line-height: 1.2; }
+.byecell.c1 { background: var(--green-bg);  border-color: #bbf7d0; }
+.byecell.c1 .ct { color: var(--green-text); }
+.byecell.c2 { background: var(--amber-bg);  border-color: #fde68a; }
+.byecell.c2 .ct { color: var(--amber-text); }
+.byecell.c3 { background: var(--red-bg);    border-color: #fecaca; }
+.byecell.c3 .ct { color: var(--red-text); }
+
+/* ---------- Roster ---------- */
+.slot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 9px; border-radius: var(--r-sm); font-size: 0.78rem;
+  border: 1px solid var(--border-soft); margin-bottom: 4px;
+}
+.slot .pos {
+  font-size: 0.6rem; font-weight: 700; letter-spacing: .06em;
+  color: var(--muted); min-width: 30px;
+}
+.slot .who { flex: 1; color: var(--text); }
+.slot .who.empty { color: #cbd5e1; font-style: italic; }
+.slot .bye { font-size: 0.68rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Rules ---------- */
+.rule {
+  font-size: 0.75rem; color: var(--text-2); line-height: 1.45;
+  padding: 8px 10px; border-left: 3px solid var(--accent);
+  background: var(--accent-bg); border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  margin-bottom: 7px;
+}
+.rule b { color: var(--accent-text); }
+
+/* ---------- Boards ---------- */
+.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(272px, 1fr)); gap: 16px; align-items: start; }
+.board { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
+.board-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px 12px; border-bottom: 1px solid var(--border-soft);
+  position: sticky; top: var(--header-h); background: var(--surface); z-index: 5;
+}
+.board-head h2 { font-size: 0.95rem; font-weight: 700; }
+.board-head .cnt { font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: var(--r-pill); background: var(--border-soft); color: var(--text-3); }
+.board-body { padding: 6px 8px 12px; }
+
+.tier { margin-top: 12px; }
+.tier:first-child { margin-top: 4px; }
+.tier-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; padding: 4px 8px 5px;
+}
+.tier-name {
+  font-size: 0.62rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--muted);
+}
+.tier-picks { font-size: 0.63rem; color: #b6bfcc; font-variant-numeric: tabular-nums; }
+.tier-left { font-size: 0.62rem; font-weight: 700; padding: 1px 7px; border-radius: var(--r-pill); }
+.tier-left.ok   { background: var(--border-soft); color: var(--text-3); }
+.tier-left.warn { background: var(--amber-bg); color: var(--amber-text); }
+.tier-left.gone { background: var(--red-bg);   color: var(--red-text); }
+
+.player {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 8px; border-radius: var(--r-sm);
+  cursor: pointer; user-select: none; transition: background .1s;
+}
+.player:hover { background: var(--border-soft); }
+.player .nm { flex: 1; font-size: 0.83rem; color: var(--text); line-height: 1.25; }
+.player .tm { font-size: 0.66rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.player .claim {
+  border: 1px solid var(--border); background: none; color: var(--muted);
+  width: 21px; height: 21px; border-radius: var(--r-sm); flex-shrink: 0;
+  font-size: 0.85rem; line-height: 1; cursor: pointer; font-family: var(--font);
+  transition: all .12s;
+}
+.player .claim:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+
+.player.gone { opacity: 0.32; }
+.player.gone .nm { text-decoration: line-through; }
+.player.mine { background: var(--green-bg); }
+.player.mine .nm { font-weight: 600; color: var(--green-text); }
+.player.mine .claim { border-color: #bbf7d0; background: var(--green-bg); color: var(--green-text); }
+
+.cliff {
+  display: flex; align-items: center; gap: 8px;
+  margin: 12px 4px 4px; padding: 7px 10px;
+  background: var(--red-bg); border: 1px solid #fecaca;
+  border-radius: var(--r-sm);
+  font-size: 0.68rem; font-weight: 700; color: var(--red-text);
+  text-transform: uppercase; letter-spacing: .05em;
+}
+
+.note {
+  font-size: 0.72rem; color: var(--text-3); line-height: 1.5;
+  background: var(--surface); border-radius: var(--r-lg);
+  box-shadow: var(--shadow); padding: 14px 16px; margin-top: 16px;
+}
+.note b { color: var(--text-2); }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+  .board-head { position: static; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Kasper Challenge Draft Board</h1>
+    <span class="header-sub">14-team · Full PPR · Pick 13 · 12 rounds</span>
+  </div>
+  <div class="header-right">
+    <button class="btn-ghost" id="reset">Reset draft</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <aside class="sidebar">
+
+    <div class="label">Draft position</div>
+    <div class="picknav">
+      <input type="number" id="curPick" value="1" min="1" max="168">
+      <button class="btn" id="advance">+1</button>
+      <span class="picknav-label">Overall<br>pick on the clock</span>
+    </div>
+    <div class="myturn">
+      <div class="big" id="nextPickNum">13</div>
+      <div class="sub" id="nextPickSub">your next pick — 12 away</div>
+    </div>
+
+    <div class="label">Your picks &amp; plan</div>
+    <div id="pickList"></div>
+
+    <div class="label">QB watch</div>
+    <div class="meter">
+      <span class="kpi" id="qbGone">0</span>
+      <span class="of">QBs off the board</span>
+    </div>
+    <div class="bar"><span id="qbBar" style="width:0%; background:var(--green);"></span></div>
+    <div class="kpi-sub" id="qbNote">Position is 21 deep — wait. Target a Tier 3 arm (Hurts / Herbert / Dak / Lawrence).</div>
+
+    <div class="label">Your bye weeks</div>
+    <div class="byegrid" id="byeGrid"></div>
+    <div class="kpi-sub">Hard cap: 2 players per week. You had 4 on Week 11 in the mock.</div>
+
+    <div class="label">Your roster</div>
+    <div id="roster"></div>
+
+    <div class="label">Hard rules</div>
+    <div class="rule"><b>1.</b> Leave 13/16 with one RB from Tiers 1–3 <i>and</i> one WR. Both are unbuyable later.</div>
+    <div class="rule"><b>2.</b> 41/44 is the pivot turn — it has to deliver your TE and your second RB.</div>
+    <div class="rule"><b>3.</b> No RBs after pick ~76. Everything left is a committee.</div>
+    <div class="rule"><b>4.</b> Two players max on any bye week.</div>
+
+  </aside>
+
+  <main class="main">
+    <div class="boards" id="boards"></div>
+
+    <div class="note">
+      <b>How to use:</b> click a player's name to mark him gone; click the <b>+</b> to claim him for your team.
+      Tier counters turn amber at 2 left and red at 0, so you can see a run breaking before it strands you.
+      Everything saves to this browser automatically.
+      <br><br>
+      <b>On the pick numbers:</b> these are overall ADP — the number of players taken before him — which carries across
+      league sizes. They are <i>not</i> the 12-team round numbers from the source articles. Pick 41 is your Round 3
+      in a 14-team league but Round 4 in a 12-team one, which is exactly the trap that makes published round advice
+      misfire in your format.
+      <br><br>
+      <b>Gaps:</b> a few late-tier players show "—" for team because I couldn't verify their 2026 club. Bye weeks for
+      every listed team are confirmed against the 2026 schedule.
+    </div>
+  </main>
+</div>
+
+<script>
+/* ---------------- Data ----------------
+   pick ranges = overall ADP (players taken before him), which transfers across league sizes.
+   bye weeks verified against the 2026 NFL schedule.                                          */
+
+const BYE = {
+  CAR:5, KC:5, CIN:6, DET:6, MIA:6, MIN:6, BUF:7, JAX:7, LAC:7, WAS:7,
+  HOU:8, NO:8, NYG:8, SF:8, PIT:9, TEN:9, CHI:10, DEN:10, PHI:10, TB:10,
+  ATL:11, CLE:11, GB:11, LAR:11, NE:11, SEA:11, BAL:13, IND:13, LV:13, NYJ:13,
+  ARI:14, DAL:14
+};
+
+const DATA = [
+  { pos:'RB', tiers:[
+    { n:'Tier 1',  p:'picks 1–2',    ps:[['Jahmyr Gibbs','DET'],['Bijan Robinson','ATL']] },
+    { n:'Tier 2',  p:'picks 6–16',   ps:[['Christian McCaffrey','SF'],['Jonathan Taylor','IND'],['James Cook III','BUF']] },
+    { n:'Tier 3',  p:'picks 9–26',   ps:[['De\'Von Achane','MIA'],['Chase Brown','CIN'],['Ashton Jeanty','LV'],['Derrick Henry','BAL'],['Saquon Barkley','PHI'],['Omarion Hampton','LAC'],['Kenneth Walker III','KC']] },
+    { n:'Tier 4',  p:'picks 24–34',  ps:[['Josh Jacobs','GB'],['Jeremiyah Love','ARI'],['Kyren Williams','LAR']] },
+    { n:'Tier 5',  p:'picks 29–69',  ps:[['Breece Hall','NYJ'],['Cam Skattebo','NYG'],['Javonte Williams','DAL'],['Travis Etienne Jr.','NO'],['Quinshon Judkins','CLE'],['D\'Andre Swift','CHI'],['David Montgomery','HOU']] },
+    { n:'Tier 6',  p:'picks 43–80',  ps:[['Bucky Irving','TB'],['Bhayshul Tuten','JAX'],['TreVeyon Henderson','NE'],['Tony Pollard','TEN'],['Chuba Hubbard','CAR']] },
+    { cliff:'RB cliff — ~pick 76' },
+    { n:'Tier 7',  p:'picks 62–118', ps:[['Jadarian Price','SEA'],['Rico Dowdle','PIT'],['Jaylen Warren','PIT'],['Rhamondre Stevenson','NE'],['RJ Harvey','DEN'],['J.K. Dobbins','DEN'],['Rachaad White','WAS'],['Jacory Croskey-Merritt','WAS']] },
+    { n:'Tier 8',  p:'picks 88–149', ps:[['Kenny Gainwell','TB'],['Kyle Monangai','CHI'],['Jonathon Brooks','CAR'],['Blake Corum','LAR'],['Jordan Mason','MIN']] },
+    { n:'Tier 9',  p:'picks 93+',    ps:[['Aaron Jones Sr.','MIN'],['Tyrone Tracy Jr.','NYG'],['Chris Rodriguez Jr.','WAS']] },
+    { n:'Tier 10', p:'picks 130+',   ps:[['Isiah Pacheco','KC'],['Zach Charbonnet','SEA'],['Tyjae Spears','TEN'],['Dylan Sampson','CLE'],['Jordan James','SF'],['Tyler Allgeier','ATL'],['Woody Marks','HOU'],['Keaton Mitchell','BAL']] }
+  ]},
+
+  { pos:'WR', tiers:[
+    { n:'Tier 1', p:'picks 3–6',    ps:[['Ja\'Marr Chase','CIN'],['Puka Nacua','LAR'],['Jaxon Smith-Njigba','SEA'],['Amon-Ra St. Brown','DET']] },
+    { n:'Tier 2', p:'picks 10–11',  ps:[['CeeDee Lamb','DAL'],['Justin Jefferson','MIN']] },
+    { n:'Tier 3', p:'picks 13–24',  ps:[['Drake London','ATL'],['A.J. Brown','NE'],['Rashee Rice','KC'],['Nico Collins','HOU']] },
+    { n:'Tier 4', p:'picks 25–36',  ps:[['DeVonta Smith','PHI'],['George Pickens','DAL'],['Malik Nabers','NYG'],['Tee Higgins','CIN'],['Chris Olave','NO'],['Emeka Egbuka','TB'],['Zay Flowers','BAL']] },
+    { n:'Tier 5', p:'picks 37–48',  ps:[['Ladd McConkey','LAC'],['Garrett Wilson','NYJ'],['D.J. Moore','BUF'],['Jaylen Waddle','DEN'],['Luther Burden III','CHI'],['Terry McLaurin','WAS'],['Tetairoa McMillan','CAR']] },
+    { n:'Tier 6', p:'picks 49–72',  ps:[['Parker Washington','JAX'],['Davante Adams','LAR'],['Rome Odunze','CHI'],['Mike Evans','SF'],['Christian Watson','GB'],['Jameson Williams','DET'],['Brian Thomas Jr.','JAX']] },
+    { n:'Tier 7', p:'picks 73–96',  ps:[['Carnell Tate','—'],['Marvin Harrison Jr.','ARI'],['Chris Godwin','TB'],['Josh Downs','IND'],['Wan\'Dale Robinson','NYG'],['Quentin Johnston','LAC'],['Courtland Sutton','DEN'],['Jordyn Tyson','—'],['Jordan Addison','MIN'],['Alec Pierce','IND']] }
+  ]},
+
+  { pos:'TE', tiers:[
+    { n:'Tier 1', p:'picks 13–36',  ps:[['Brock Bowers','LV'],['Trey McBride','ARI']] },
+    { n:'Tier 2', p:'picks 25–84',  ps:[['Colston Loveland','CHI'],['Tyler Warren','IND'],['Sam LaPorta','DET'],['Tucker Kraft','GB'],['Kyle Pitts','ATL'],['Harold Fannin Jr.','CLE']] },
+    { cliff:'TE cliff — take one by 72' },
+    { n:'Tier 3', p:'picks 85–120', ps:[['George Kittle','SF'],['Travis Kelce','KC'],['Isaiah Likely','BAL']] },
+    { n:'Tier 4', p:'picks 109–156',ps:[['Chigoziem Okonkwo','TEN'],['Dallas Goedert','PHI'],['Mark Andrews','BAL'],['Dalton Kincaid','BUF']] },
+    { n:'Tier 5', p:'late fliers',  ps:[['Jake Ferguson','DAL'],['Oronde Gadsden II','LAC'],['Brenton Strange','JAX'],['Gunnar Helm','TEN'],['Dalton Schultz','HOU'],['Juwan Johnson','NO'],['Greg Dulcich','—'],['Kenyon Sadiq','—']] },
+    { n:'Tier 6', p:'streamers',    ps:[['Hunter Henry','NE'],['T.J. Hockenson','MIN'],['Evan Engram','DEN'],['A.J. Barner','SEA'],['Terrance Ferguson','LAR'],['Michael Mayer','LV'],['Pat Freiermuth','PIT'],['Cade Otton','TB'],['David Njoku','—']] }
+  ]},
+
+  { pos:'QB', tiers:[
+    { n:'Tier 1', p:'picks 25–36',   ps:[['Josh Allen','BUF']] },
+    { n:'Tier 2', p:'picks 37–60',   ps:[['Lamar Jackson','BAL'],['Drake Maye','NE'],['Joe Burrow','CIN'],['Jayden Daniels','WAS']] },
+    { n:'Tier 3', p:'picks 61–120',  ps:[['Jalen Hurts','PHI'],['Justin Herbert','LAC'],['Dak Prescott','DAL'],['Trevor Lawrence','JAX'],['Caleb Williams','CHI'],['Jaxson Dart','NYG']] },
+    { n:'Tier 4', p:'picks 121–156', ps:[['Matthew Stafford','LAR'],['Jared Goff','DET'],['Brock Purdy','SF'],['Patrick Mahomes','KC'],['Bo Nix','DEN']] },
+    { n:'Tier 5', p:'late fliers',   ps:[['Kyler Murray','ARI'],['Jordan Love','GB'],['Baker Mayfield','TB'],['Tyler Shough','NO'],['Malik Willis','—']] }
+  ]}
+];
+
+const MY_PICKS = [
+  [13,  'Elite WR that falls, or RB Tier 1–3'],
+  [16,  'The other one — leave this turn 1 RB + 1 WR'],
+  [41,  'RB Tier 5–6 (Irving / Swift / Judkins)'],
+  [44,  'TE Tier 2 (Loveland / Warren / LaPorta)'],
+  [69,  'WR Tier 6 (Adams / Evans / Odunze / BTJ)'],
+  [72,  'Last usable RB (Montgomery / Warren / Hubbard)'],
+  [97,  'QB Tier 3 (Hurts / Herbert / Dak / Lawrence)'],
+  [100, 'WR Tier 7 (Godwin / Downs / MHJ)'],
+  [125, 'Bench RB with a path to a job'],
+  [128, 'Bench WR — different offense than your starters'],
+  [153, 'K'],
+  [156, 'D/ST']
+];
+
+const KEY = 'kasper_draft_2026';
+let state = { gone:{}, mine:{}, cur:1 };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) state = Object.assign(state, s); } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} };
+
+const idOf = (pos, name) => pos + '|' + name;
+
+/* ---------------- Board rendering ---------------- */
+function buildBoards() {
+  const host = document.getElementById('boards');
+  host.innerHTML = '';
+  DATA.forEach(group => {
+    const board = document.createElement('div');
+    board.className = 'board';
+
+    const head = document.createElement('div');
+    head.className = 'board-head';
+    head.innerHTML = '<h2>' + group.pos + '</h2><span class="cnt" data-cnt="' + group.pos + '"></span>';
+    board.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'board-body';
+
+    group.tiers.forEach(tier => {
+      if (tier.cliff) {
+        const c = document.createElement('div');
+        c.className = 'cliff';
+        c.textContent = '⚠ ' + tier.cliff;
+        body.appendChild(c);
+        return;
+      }
+      const t = document.createElement('div');
+      t.className = 'tier';
+      const th = document.createElement('div');
+      th.className = 'tier-head';
+      th.innerHTML = '<span class="tier-name">' + tier.n + '</span>' +
+                     '<span class="tier-picks">' + tier.p + '</span>' +
+                     '<span class="tier-left" data-tier="' + group.pos + '|' + tier.n + '"></span>';
+      t.appendChild(th);
+
+      tier.ps.forEach(([name, team]) => {
+        const id = idOf(group.pos, name);
+        const bye = BYE[team];
+        const row = document.createElement('div');
+        row.className = 'player';
+        row.dataset.id = id;
+        row.dataset.pos = group.pos;
+        row.dataset.tier = group.pos + '|' + tier.n;
+        if (bye) row.dataset.bye = bye;
+        row.innerHTML =
+          '<span class="nm">' + name + '</span>' +
+          '<span class="tm">' + team + (bye ? ' · B' + bye : '') + '</span>' +
+          '<button class="claim" title="Claim for my team">+</button>';
+
+        row.addEventListener('click', e => {
+          if (e.target.classList.contains('claim')) return;
+          if (state.mine[id]) { delete state.mine[id]; delete state.gone[id]; }
+          else if (state.gone[id]) { delete state.gone[id]; }
+          else { state.gone[id] = 1; }
+          save(); render();
+        });
+        row.querySelector('.claim').addEventListener('click', e => {
+          e.stopPropagation();
+          if (state.mine[id]) { delete state.mine[id]; delete state.gone[id]; }
+          else { state.mine[id] = { pos: group.pos, name, team, bye: bye || 0 }; delete state.gone[id]; }
+          save(); render();
+        });
+
+        t.appendChild(row);
+      });
+      body.appendChild(t);
+    });
+
+    board.appendChild(body);
+    host.appendChild(board);
+  });
+}
+
+/* ---------------- Render ---------------- */
+function render() {
+  // player states
+  document.querySelectorAll('.player').forEach(row => {
+    const id = row.dataset.id;
+    row.classList.toggle('mine', !!state.mine[id]);
+    row.classList.toggle('gone', !state.mine[id] && !!state.gone[id]);
+    row.querySelector('.claim').textContent = state.mine[id] ? '✓' : '+';
+  });
+
+  // tier counters
+  const tierTotals = {}, tierLeft = {};
+  document.querySelectorAll('.player').forEach(row => {
+    const t = row.dataset.tier, id = row.dataset.id;
+    tierTotals[t] = (tierTotals[t] || 0) + 1;
+    if (!state.gone[id] && !state.mine[id]) tierLeft[t] = (tierLeft[t] || 0) + 1;
+  });
+  document.querySelectorAll('[data-tier]').forEach(el => {
+    if (!el.classList.contains('tier-left')) return;
+    const t = el.dataset.tier;
+    const left = tierLeft[t] || 0, total = tierTotals[t] || 0;
+    el.textContent = left + ' left';
+    el.className = 'tier-left ' + (left === 0 ? 'gone' : left <= 2 ? 'warn' : 'ok');
+    el.title = left + ' of ' + total + ' remaining';
+  });
+
+  // position counters
+  DATA.forEach(g => {
+    let left = 0, total = 0;
+    document.querySelectorAll('.player[data-pos="' + g.pos + '"]').forEach(row => {
+      total++;
+      if (!state.gone[row.dataset.id] && !state.mine[row.dataset.id]) left++;
+    });
+    const el = document.querySelector('[data-cnt="' + g.pos + '"]');
+    if (el) el.textContent = left + ' / ' + total;
+  });
+
+  // QB watch
+  let qbGone = 0;
+  document.querySelectorAll('.player[data-pos="QB"]').forEach(row => {
+    if (state.gone[row.dataset.id] || state.mine[row.dataset.id]) qbGone++;
+  });
+  document.getElementById('qbGone').textContent = qbGone;
+  const pct = Math.min(100, (qbGone / 14) * 100);
+  const bar = document.getElementById('qbBar');
+  bar.style.width = pct + '%';
+  const haveQB = Object.values(state.mine).some(p => p.pos === 'QB');
+  let qbColor = 'var(--green)', qbMsg;
+  if (haveQB) {
+    qbMsg = 'You have your quarterback. Ignore the run.';
+  } else if (qbGone >= 12) {
+    qbColor = 'var(--red)';
+    qbMsg = 'Take a QB with your next pick. Only ' + Math.max(0, 16 - qbGone) + ' startable arms left.';
+  } else if (qbGone >= 9) {
+    qbColor = 'var(--amber)';
+    qbMsg = 'Run is on. Take a Tier 3 arm at your next turn.';
+  } else {
+    qbMsg = 'Position is 21 deep — wait. Target a Tier 3 arm (Hurts / Herbert / Dak / Lawrence).';
+  }
+  bar.style.background = qbColor;
+  document.getElementById('qbNote').textContent = qbMsg;
+
+  // bye grid
+  const weeks = [5,6,7,8,9,10,11,13,14];
+  const counts = {};
+  Object.values(state.mine).forEach(p => { if (p.bye) counts[p.bye] = (counts[p.bye] || 0) + 1; });
+  document.getElementById('byeGrid').innerHTML = weeks.map(w => {
+    const c = counts[w] || 0;
+    const cls = c >= 3 ? 'c3' : c === 2 ? 'c2' : c === 1 ? 'c1' : '';
+    return '<div class="byecell ' + cls + '"><div class="wk">WK ' + w + '</div><div class="ct">' + c + '</div></div>';
+  }).join('');
+
+  // roster
+  const order = ['QB','RB','WR','TE'];
+  const picked = Object.values(state.mine);
+  const slots = [];
+  const used = new Set();
+  const take = pos => {
+    const p = picked.find(x => x.pos === pos && !used.has(x.name));
+    if (p) used.add(p.name);
+    return p;
+  };
+  [['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']].forEach(([lbl,pos]) => slots.push([lbl, take(pos)]));
+  const flexPool = () => picked.find(x => ['RB','WR','TE'].includes(x.pos) && !used.has(x.name));
+  for (let i = 0; i < 2; i++) { const p = flexPool(); if (p) used.add(p.name); slots.push(['FLEX', p]); }
+  const bench = picked.filter(x => !used.has(x.name));
+  bench.forEach(p => slots.push(['BE', p]));
+  while (slots.filter(s => s[0] === 'BE').length < 4) slots.push(['BE', null]);
+
+  document.getElementById('roster').innerHTML = slots.map(([lbl, p]) =>
+    '<div class="slot"><span class="pos">' + lbl + '</span>' +
+    '<span class="who' + (p ? '' : ' empty') + '">' + (p ? p.name : '—') + '</span>' +
+    '<span class="bye">' + (p && p.bye ? 'B' + p.bye : '') + '</span></div>'
+  ).join('');
+
+  renderPicks();
+}
+
+function renderPicks() {
+  const cur = state.cur;
+  document.getElementById('curPick').value = cur;
+  const next = MY_PICKS.find(([n]) => n >= cur);
+  document.getElementById('nextPickNum').textContent = next ? next[0] : '—';
+  document.getElementById('nextPickSub').textContent = next
+    ? (next[0] === cur ? "you're on the clock" : 'your next pick — ' + (next[0] - cur) + ' away')
+    : 'draft complete';
+
+  document.getElementById('pickList').innerHTML = MY_PICKS.map(([n, plan]) => {
+    const cls = n < cur ? 'done' : (next && n === next[0] ? 'next' : '');
+    return '<div class="pickrow ' + cls + '" data-pick="' + n + '">' +
+           '<span class="num">' + n + '</span><span class="plan">' + plan + '</span></div>';
+  }).join('');
+
+  document.querySelectorAll('.pickrow').forEach(el => {
+    el.addEventListener('click', () => {
+      state.cur = parseInt(el.dataset.pick, 10);
+      save(); renderPicks();
+    });
+  });
+}
+
+/* ---------------- Wiring ---------------- */
+document.getElementById('advance').addEventListener('click', () => {
+  state.cur = Math.min(168, state.cur + 1); save(); renderPicks();
+});
+document.getElementById('curPick').addEventListener('input', e => {
+  const v = parseInt(e.target.value, 10);
+  if (!isNaN(v)) { state.cur = Math.max(1, Math.min(168, v)); save(); renderPicks(); }
+});
+document.getElementById('reset').addEventListener('click', () => {
+  if (!confirm('Clear every marked player and reset to pick 1?')) return;
+  state = { gone:{}, mine:{}, cur:1 }; save(); render();
+});
+
+buildBoards();
+render();
+</script>
+</body>
+</html>
