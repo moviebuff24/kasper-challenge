@@ -280,10 +280,11 @@ header {
     <div id="roster"></div>
 
     <div class="label">Hard rules</div>
-    <div class="rule"><b>1.</b> Leave 13/16 with one RB from Tiers 1–3 <i>and</i> one WR. Both are unbuyable later.</div>
-    <div class="rule"><b>2.</b> 41/44 is the pivot turn — it has to deliver your TE and your second RB.</div>
-    <div class="rule"><b>3.</b> No RBs after pick ~76. Everything left is a committee.</div>
-    <div class="rule"><b>4.</b> Two players max on any bye week.</div>
+    <div class="rule"><b>1.</b> 13/16 is pure best-available. Two backs is fine if the WR tier already broke.</div>
+    <div class="rule"><b>2.</b> 41/44 is the pivot turn — TE Tier 2 and your <i>last</i> RB.</div>
+    <div class="rule"><b>3.</b> Third RB never. After ~76 the WR shelf outscores the RB shelf in full PPR.</div>
+    <div class="rule"><b>4.</b> Two players max on any bye week. Never stack D/ST onto your QB's bye.</div>
+    <div class="rule"><b>5.</b> One late TE with a different bye than your starter. You've skipped this 3 drafts running.</div>
 
   </aside>
 
@@ -363,12 +364,12 @@ const DATA = [
 ];
 
 const MY_PICKS = [
-  [13,  'Elite WR that falls, or RB Tier 1–3'],
-  [16,  'The other one — leave this turn 1 RB + 1 WR'],
-  [41,  'RB Tier 5–6 (Irving / Swift / Judkins)'],
-  [44,  'TE Tier 2 (Loveland / Warren / LaPorta)'],
+  [13,  'Best available. WR T1–2 if one fell, else RB T2–3'],
+  [16,  'Best available again — double-RB is fine here'],
+  [41,  'TE Tier 2 (Loveland / Warren / LaPorta)'],
+  [44,  'RB Tier 5–6 (Irving / Swift / Judkins) — your last one'],
   [69,  'WR Tier 6 (Adams / Evans / Odunze / BTJ)'],
-  [72,  'Last usable RB (Montgomery / Warren / Hubbard)'],
+  [72,  'WR Tier 6 again — this is FLEX2, not a 3rd RB'],
   [97,  'QB Tier 3 (Hurts / Herbert / Dak / Lawrence)'],
   [100, 'WR Tier 7 (Godwin / Downs / MHJ)'],
   [125, 'Bench RB with a path to a job'],
